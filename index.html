@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eval & Cost-Routing Engine</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg:      #04070f;
+    --bg2:     #090f1e;
+    --bg3:     #0e1628;
+    --border:  #1a2540;
+    --blue:    #2563ff;
+    --cyan:    #00c8ff;
+    --green:   #00e878;
+    --yellow:  #f5c518;
+    --red:     #ff4560;
+    --text:    #e2e8f0;
+    --muted:   #64748b;
+    --card-bg: #0b1120;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.3px;
+  }
+
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, var(--blue), var(--cyan));
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .header-badges {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-live {
+    background: rgba(0,232,120,0.12);
+    color: var(--green);
+    border: 1px solid rgba(0,232,120,0.25);
+    display: flex; align-items: center; gap: 5px;
+  }
+
+  .badge-live::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .badge-version {
+    background: rgba(37,99,255,0.12);
+    color: var(--blue);
+    border: 1px solid rgba(37,99,255,0.25);
+  }
+
+  /* ── LAYOUT ── */
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+
+  .page-title {
+    margin-bottom: 24px;
+  }
+
+  .page-title h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+  }
+
+  .page-title p {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* ── KPI ROW ── */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .kpi-card.blue::before  { background: var(--blue); }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-card.yellow::before{ background: var(--yellow); }
+  .kpi-card.cyan::before  { background: var(--cyan); }
+
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .kpi-card.blue  .kpi-value { color: var(--cyan); }
+  .kpi-card.green .kpi-value { color: var(--green); }
+  .kpi-card.yellow .kpi-value { color: var(--yellow); }
+  .kpi-card.cyan  .kpi-value { color: #a78bfa; }
+
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .kpi-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 10px;
+  }
+
+  .kpi-delta.up {
+    background: rgba(0,232,120,0.1);
+    color: var(--green);
+  }
+
+  /* ── MAIN GRID ── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .panel {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-icon {
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+  }
+
+  .icon-blue   { background: rgba(37,99,255,0.15); color: var(--cyan); }
+  .icon-green  { background: rgba(0,232,120,0.15); color: var(--green); }
+  .icon-yellow { background: rgba(245,197,24,0.15); color: var(--yellow); }
+
+  /* ── ROUTING FEED ── */
+  .feed-body {
+    padding: 12px;
+    max-height: 420px;
+    overflow-y: auto;
+  }
+
+  .feed-body::-webkit-scrollbar { width: 4px; }
+  .feed-body::-webkit-scrollbar-track { background: transparent; }
+  .feed-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .feed-item {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: start;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .feed-query {
+    font-size: 12px;
+    color: var(--text);
+    margin-bottom: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.4;
+  }
+
+  .feed-meta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .feed-score {
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .model-tag {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+
+  .model-mini {
+    background: rgba(0,232,120,0.12);
+    color: var(--green);
+    border: 1px solid rgba(0,232,120,0.2);
+  }
+
+  .model-full {
+    background: rgba(37,99,255,0.12);
+    color: var(--cyan);
+    border: 1px solid rgba(37,99,255,0.2);
+  }
+
+  .model-haiku {
+    background: rgba(167,139,250,0.12);
+    color: #a78bfa;
+    border: 1px solid rgba(167,139,250,0.2);
+  }
+
+  .feed-right {
+    text-align: right;
+  }
+
+  .feed-cost {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .feed-saved {
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .feed-eval {
+    display: flex;
+    gap: 4px;
+    margin-top: 4px;
+    justify-content: flex-end;
+  }
+
+  .eval-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+  }
+
+  /* ── ROUTING POLICY ── */
+  .policy-body {
+    padding: 16px 20px;
+  }
+
+  .policy-rule {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .policy-rule:last-child { border-bottom: none; }
+
+  .rule-complexity {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .rule-low  { background: rgba(0,232,120,0.12); color: var(--green); }
+  .rule-mid  { background: rgba(245,197,24,0.12); color: var(--yellow); }
+  .rule-high { background: rgba(37,99,255,0.12);  color: var(--cyan); }
+
+  .rule-info { flex: 1; }
+
+  .rule-name {
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .rule-desc {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .rule-model {
+    font-size: 11px;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* ── BOTTOM ROW ── */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  /* ── SAVINGS CHART ── */
+  .chart-body {
+    padding: 20px;
+  }
+
+  .chart-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 120px;
+    margin-bottom: 8px;
+  }
+
+  .chart-bar-group {
+    flex: 1;
+    display: flex;
+    gap: 2px;
+    align-items: flex-end;
+  }
+
+  .bar {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    transition: height 0.5s ease;
+    min-height: 4px;
+  }
+
+  .bar-baseline { background: rgba(255,69,96,0.4); }
+  .bar-actual   { background: var(--green); }
+
+  .chart-labels {
+    display: flex;
+    gap: 6px;
+  }
+
+  .chart-label {
+    flex: 1;
+    text-align: center;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .chart-legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 12px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 2px;
+  }
+
+  /* ── EVAL TABLE ── */
+  .eval-body {
+    padding: 0;
+  }
+
+  .eval-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .eval-table th {
+    padding: 10px 16px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+  }
+
+  .eval-table td {
+    padding: 10px 16px;
+    font-size: 12px;
+    border-bottom: 1px solid rgba(26,37,64,0.5);
+  }
+
+  .eval-table tr:last-child td { border-bottom: none; }
+
+  .score-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .score-bar-bg {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--green);
+  }
+
+  .score-num {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+    width: 32px;
+    text-align: right;
+  }
+
+  /* ── COUNTER ANIMATION ── */
+  .counting { transition: all 0.3s ease; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .main-grid { grid-template-columns: 1fr; }
+    .bottom-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    Eval & Cost-Routing Engine
+  </div>
+  <div class="header-badges">
+    <span class="badge badge-live">LIVE</span>
+    <span class="badge badge-version">v1.0</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="page-title">
+    <h1>LLM Cost-Routing Dashboard</h1>
+    <p>Dynamically routes queries to the optimal model based on complexity scoring — maximizing quality while minimizing spend.</p>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="kpi-row">
+    <div class="kpi-card blue">
+      <div class="kpi-label">Total Queries Routed</div>
+      <div class="kpi-value counting" id="kpi-queries">0</div>
+      <div class="kpi-sub">since session start</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Total Cost Saved</div>
+      <div class="kpi-value counting" id="kpi-saved">$0.000</div>
+      <div class="kpi-sub"><span class="kpi-delta up" id="kpi-pct">↑ 0%</span> vs always GPT-4o</div>
+    </div>
+    <div class="kpi-card yellow">
+      <div class="kpi-label">Avg Quality Score</div>
+      <div class="kpi-value counting" id="kpi-quality">—</div>
+      <div class="kpi-sub">across all evals</div>
+    </div>
+    <div class="kpi-card cyan">
+      <div class="kpi-label">Mini / Full / Haiku Split</div>
+      <div class="kpi-value counting" id="kpi-split">—</div>
+      <div class="kpi-sub">routing distribution</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- LIVE FEED -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="panel-icon icon-blue">⚡</div>
+          Live Routing Feed
+        </div>
+        <span class="badge badge-live">STREAMING</span>
+      </div>
+      <div class="feed-body" id="feed"></div>
+    </div>
+
+    <!-- ROUTING POLICY -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="panel-icon icon-yellow">⚙</div>
+          Routing Policy
+        </div>
+      </div>
+      <div class="policy-body">
+
+        <div class="policy-rule">
+          <div class="rule-complexity rule-low">LOW</div>
+          <div class="rule-info">
+            <div class="rule-name">Simple Retrieval / FAQ</div>
+            <div class="rule-desc">Complexity score 0–3. Single-hop lookups, factual questions, short summaries.</div>
+          </div>
+          <div class="rule-model" style="color:var(--green)">GPT-4o Mini<br><span style="color:var(--muted);font-weight:400">$0.00015/1K</span></div>
+        </div>
+
+        <div class="policy-rule">
+          <div class="rule-complexity rule-mid">MID</div>
+          <div class="rule-info">
+            <div class="rule-name">Moderate Reasoning</div>
+            <div class="rule-desc">Complexity score 4–6. Multi-step logic, light code gen, structured extraction.</div>
+          </div>
+          <div class="rule-model" style="color:#a78bfa">Claude Haiku<br><span style="color:var(--muted);font-weight:400">$0.00025/1K</span></div>
+        </div>
+
+        <div class="policy-rule">
+          <div class="rule-complexity rule-high">HIGH</div>
+          <div class="rule-info">
+            <div class="rule-name">Complex Analysis</div>
+            <div class="rule-desc">Complexity score 7–10. Deep reasoning, long-context, adversarial evals, agentic chains.</div>
+          </div>
+          <div class="rule-model" style="color:var(--cyan)">GPT-4o Full<br><span style="color:var(--muted);font-weight:400">$0.005/1K</span></div>
+        </div>
+
+        <div style="margin-top:16px; padding:12px; background:var(--bg3); border-radius:8px; border:1px solid var(--border);">
+          <div style="font-size:11px; font-weight:600; margin-bottom:6px; color:var(--muted); text-transform:uppercase; letter-spacing:0.6px;">Eval Criteria</div>
+          <div style="font-size:11px; color:var(--muted); line-height:1.8;">
+            ✦ Faithfulness &nbsp;·&nbsp; ✦ Relevance<br>
+            ✦ Coherence &nbsp;·&nbsp; ✦ Groundedness<br>
+            ✦ Latency budget &nbsp;·&nbsp; ✦ Token ceiling
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM ROW -->
+  <div class="bottom-row">
+
+    <!-- SAVINGS CHART -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="panel-icon icon-green">$</div>
+          Cost Savings Over Time
+        </div>
+      </div>
+      <div class="chart-body">
+        <div class="chart-bars" id="chart-bars"></div>
+        <div class="chart-labels" id="chart-labels"></div>
+        <div class="chart-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(255,69,96,0.5)"></div>Baseline (always GPT-4o)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Actual (routed)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EVAL SCORES -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="panel-icon icon-blue">✦</div>
+          Eval Score Breakdown
+        </div>
+      </div>
+      <div class="eval-body">
+        <table class="eval-table">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody id="eval-table-body">
+            <tr><td>Faithfulness</td><td><div class="score-bar-wrap"><div class="score-bar-bg"><div class="score-bar-fill" id="s-faith" style="width:0%"></div></div><span class="score-num" id="n-faith">—</span></div></td></tr>
+            <tr><td>Relevance</td><td><div class="score-bar-wrap"><div class="score-bar-bg"><div class="score-bar-fill" id="s-rel" style="width:0%"></div></div><span class="score-num" id="n-rel">—</span></div></td></tr>
+            <tr><td>Coherence</td><td><div class="score-bar-wrap"><div class="score-bar-bg"><div class="score-bar-fill" id="s-coh" style="width:0%"></div></div><span class="score-num" id="n-coh">—</span></div></td></tr>
+            <tr><td>Groundedness</td><td><div class="score-bar-wrap"><div class="score-bar-bg"><div class="score-bar-fill" id="s-grnd" style="width:0%"></div></div><span class="score-num" id="n-grnd">—</span></div></td></tr>
+            <tr><td>Latency (avg ms)</td><td><div class="score-bar-wrap"><div class="score-bar-bg"><div class="score-bar-fill" id="s-lat" style="width:0%; background:var(--cyan)"></div></div><span class="score-num" id="n-lat" style="color:var(--cyan)">—</span></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+// ── DATA ──
+const QUERIES = [
+  { text: 'What is the refund policy for orders over $500?', complexity: 2, tokens: 220 },
+  { text: 'Summarize Q3 revenue in one sentence.', complexity: 2, tokens: 180 },
+  { text: 'List the top 5 SKUs by margin last quarter.', complexity: 3, tokens: 310 },
+  { text: 'Compare churn rate across three customer segments and identify the highest-risk cohort.', complexity: 7, tokens: 820 },
+  { text: 'Draft an objection-handling script for a CFO pushing back on AI ROI claims.', complexity: 8, tokens: 1100 },
+  { text: 'Extract all named entities and dates from this contract paragraph.', complexity: 5, tokens: 640 },
+  { text: 'Is our SLA breach rate above threshold this week?', complexity: 2, tokens: 190 },
+  { text: 'Generate a Python function to deduplicate a leads list by email domain.', complexity: 6, tokens: 750 },
+  { text: 'Analyze sentiment across 200 support tickets and cluster by root cause.', complexity: 9, tokens: 1400 },
+  { text: 'What time does the SF office open?', complexity: 1, tokens: 120 },
+  { text: 'Translate the product spec into a 3-bullet executive summary.', complexity: 4, tokens: 490 },
+  { text: 'Identify anomalies in this week\'s API error logs and suggest root causes.', complexity: 8, tokens: 1050 },
+  { text: 'How many leads did the SDR team qualify in November?', complexity: 2, tokens: 200 },
+  { text: 'Build a decision tree for routing inbound leads by industry and company size.', complexity: 7, tokens: 870 },
+  { text: 'What\'s the average handle time for Tier-2 support tickets?', complexity: 3, tokens: 260 },
+  { text: 'Rewrite this outbound email sequence for a healthcare audience.', complexity: 6, tokens: 780 },
+  { text: 'Forecast next quarter revenue using last 4 quarters as context.', complexity: 9, tokens: 1300 },
+  { text: 'Confirm the invoice total for PO #4821.', complexity: 1, tokens: 110 },
+];
+
+const MODELS = {
+  mini:  { name: 'GPT-4o Mini', cost: 0.00015, tag: 'model-mini', label: 'GPT-4o Mini' },
+  haiku: { name: 'Claude Haiku', cost: 0.00025, tag: 'model-haiku', label: 'Claude Haiku' },
+  full:  { name: 'GPT-4o Full',  cost: 0.005,   tag: 'model-full', label: 'GPT-4o Full' },
+};
+
+function routeQuery(complexity) {
+  if (complexity <= 3) return 'mini';
+  if (complexity <= 6) return 'haiku';
+  return 'full';
+}
+
+// ── STATE ──
+let totalQueries = 0;
+let totalSaved   = 0;
+let totalBaseline = 0;
+let totalActual   = 0;
+let counts = { mini: 0, haiku: 0, full: 0 };
+let evalScores = { faith: [], rel: [], coh: [], grnd: [], lat: [] };
+let chartData  = Array(8).fill(null).map(() => ({ baseline: 0, actual: 0 }));
+let chartBucket = 0;
+
+// ── EVAL SCORE GEN ──
+function evalScore(complexity, modelKey) {
+  const base = modelKey === 'full' ? 0.91 : modelKey === 'haiku' ? 0.87 : 0.82;
+  const noise = () => (Math.random() - 0.5) * 0.08;
+  return {
+    faith: Math.min(1, base + noise()),
+    rel:   Math.min(1, base + noise()),
+    coh:   Math.min(1, 0.90 + noise()),
+    grnd:  Math.min(1, base - 0.02 + noise()),
+    lat:   modelKey === 'mini' ? 180 + Math.random()*80
+         : modelKey === 'haiku' ? 310 + Math.random()*120
+         : 820 + Math.random()*300,
+  };
+}
+
+// ── FEED ──
+function addFeedItem(q, modelKey, scores) {
+  const model = MODELS[modelKey];
+  const actualCost  = (q.tokens / 1000) * model.cost;
+  const baselineCost = (q.tokens / 1000) * MODELS.full.cost;
+  const saved = baselineCost - actualCost;
+
+  const dots = [scores.faith, scores.rel, scores.coh, scores.grnd].map(s => {
+    const color = s >= 0.9 ? 'var(--green)' : s >= 0.8 ? 'var(--yellow)' : 'var(--red)';
+    return `<div class="eval-dot" style="background:${color}" title="${(s*100).toFixed(0)}%"></div>`;
+  }).join('');
+
+  const item = document.createElement('div');
+  item.className = 'feed-item';
+  item.innerHTML = `
+    <div>
+      <div class="feed-query">"${q.text.length > 72 ? q.text.slice(0,72)+'…' : q.text}"</div>
+      <div class="feed-meta">
+        <span class="model-tag ${model.tag}">${model.label}</span>
+        <span class="feed-score">complexity ${q.complexity}/10 · ${q.tokens} tokens</span>
+      </div>
+    </div>
+    <div class="feed-right">
+      <div class="feed-cost">$${actualCost.toFixed(5)}</div>
+      <div class="feed-saved">saved $${saved.toFixed(5)}</div>
+      <div class="feed-eval">${dots}</div>
+    </div>
+  `;
+
+  const feed = document.getElementById('feed');
+  feed.insertBefore(item, feed.firstChild);
+
+  // cap at 20 items
+  while (feed.children.length > 20) feed.removeChild(feed.lastChild);
+}
+
+// ── KPI UPDATE ──
+function updateKPIs() {
+  document.getElementById('kpi-queries').textContent = totalQueries;
+  document.getElementById('kpi-saved').textContent = '$' + totalSaved.toFixed(4);
+  const pct = totalBaseline > 0 ? Math.round((totalSaved / totalBaseline) * 100) : 0;
+  document.getElementById('kpi-pct').textContent = `↑ ${pct}% saved`;
+
+  // quality
+  const all = [...evalScores.faith, ...evalScores.rel, ...evalScores.coh, ...evalScores.grnd];
+  if (all.length > 0) {
+    const avg = all.reduce((a,b)=>a+b,0) / all.length;
+    document.getElementById('kpi-quality').textContent = (avg * 100).toFixed(1) + '%';
+  }
+
+  // split
+  const total = counts.mini + counts.haiku + counts.full || 1;
+  document.getElementById('kpi-split').textContent =
+    `${Math.round(counts.mini/total*100)}/${Math.round(counts.haiku/total*100)}/${Math.round(counts.full/total*100)}`;
+}
+
+// ── EVAL TABLE ──
+function updateEvalTable() {
+  const avg = arr => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0;
+  const set = (sid, nid, val, isLat) => {
+    if (isLat) {
+      const pct = Math.min(100, (val / 1200) * 100);
+      document.getElementById(sid).style.width = pct + '%';
+      document.getElementById(nid).textContent = Math.round(val) + 'ms';
+    } else {
+      document.getElementById(sid).style.width = (val*100) + '%';
+      document.getElementById(nid).textContent = (val*100).toFixed(1) + '%';
+    }
+  };
+  set('s-faith','n-faith', avg(evalScores.faith));
+  set('s-rel',  'n-rel',   avg(evalScores.rel));
+  set('s-coh',  'n-coh',   avg(evalScores.coh));
+  set('s-grnd', 'n-grnd',  avg(evalScores.grnd));
+  set('s-lat',  'n-lat',   avg(evalScores.lat), true);
+}
+
+// ── CHART ──
+function initChart() {
+  const bars   = document.getElementById('chart-bars');
+  const labels = document.getElementById('chart-labels');
+  bars.innerHTML = '';
+  labels.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const group = document.createElement('div');
+    group.className = 'chart-bar-group';
+    group.innerHTML = `
+      <div class="bar bar-baseline" id="cb-${i}" style="height:4px"></div>
+      <div class="bar bar-actual"   id="ca-${i}" style="height:4px"></div>
+    `;
+    bars.appendChild(group);
+    const lbl = document.createElement('div');
+    lbl.className = 'chart-label';
+    lbl.id = `cl-${i}`;
+    lbl.textContent = `T${i+1}`;
+    labels.appendChild(lbl);
+  }
+}
+
+function updateChart() {
+  const max = Math.max(...chartData.map(d => d.baseline), 0.001);
+  chartData.forEach((d, i) => {
+    const bh = Math.round((d.baseline / max) * 110) + 4;
+    const ah = Math.round((d.actual   / max) * 110) + 4;
+    document.getElementById(`cb-${i}`).style.height = bh + 'px';
+    document.getElementById(`ca-${i}`).style.height = ah + 'px';
+  });
+}
+
+// ── TICK ──
+function tick() {
+  const q = QUERIES[Math.floor(Math.random() * QUERIES.length)];
+  const modelKey = routeQuery(q.complexity);
+  const scores   = evalScore(q.complexity, modelKey);
+  const model    = MODELS[modelKey];
+
+  const actualCost   = (q.tokens / 1000) * model.cost;
+  const baselineCost = (q.tokens / 1000) * MODELS.full.cost;
+
+  totalQueries++;
+  totalSaved    += baselineCost - actualCost;
+  totalBaseline += baselineCost;
+  totalActual   += actualCost;
+  counts[modelKey]++;
+
+  evalScores.faith.push(scores.faith);
+  evalScores.rel.push(scores.rel);
+  evalScores.coh.push(scores.coh);
+  evalScores.grnd.push(scores.grnd);
+  evalScores.lat.push(scores.lat);
+
+  // keep last 50 for avg
+  ['faith','rel','coh','grnd','lat'].forEach(k => {
+    if (evalScores[k].length > 50) evalScores[k].shift();
+  });
+
+  // chart bucket (every 3 queries)
+  const bucket = Math.floor((totalQueries - 1) / 3) % 8;
+  chartData[bucket].baseline += baselineCost;
+  chartData[bucket].actual   += actualCost;
+
+  addFeedItem(q, modelKey, scores);
+  updateKPIs();
+  updateEvalTable();
+  updateChart();
+}
+
+// ── INIT ──
+initChart();
+
+// seed 8 items fast
+for (let i = 0; i < 8; i++) tick();
+
+// then stream every 2.5–4.5s
+function scheduleNext() {
+  const delay = 2500 + Math.random() * 2000;
+  setTimeout(() => { tick(); scheduleNext(); }, delay);
+}
+scheduleNext();
+</script>
+
+</body>
+</html>
