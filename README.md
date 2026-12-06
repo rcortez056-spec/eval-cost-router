@@ -1,6 +1,7 @@
 # Eval & Cost-Routing Engine
 
-**Live Demo → [eval-cost-router.vercel.app](https://eval-cost-router.vercel.app)**
+**Live Demo → [eval-cost-router.vercel.app](https://eval-cost-router.vercel.app)**  
+**Deploy → [eval-cost-router-fi4yeam2j-rcortez056-8754.vercel.app](https://eval-cost-router-fi4yeam2j-rcortez056-8754.vercel.app)**
 
 A production-ready LLM routing system that dynamically selects the optimal model for each query based on complexity scoring — cutting inference costs by 60–80% while maintaining quality thresholds.
 
