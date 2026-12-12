@@ -1,75 +1,32 @@
-# Eval & Cost-Routing Engine
+# Eval & Cost-Routing Engine (Simulation)
 
-**Live Demo → [eval-cost-router.vercel.app](https://eval-cost-router.vercel.app)**
+**Demo:** [eval-cost-router.vercel.app](https://eval-cost-router.vercel.app)
 
-A production-ready LLM routing system that dynamically selects the optimal model for each query based on complexity scoring — cutting inference costs by 60–80% while maintaining quality thresholds.
+A browser simulation of routing LLM queries to different model tiers by complexity, with a running comparison against always using the largest model. It is one static HTML page.
 
----
+## What the demo does
+Every few seconds it picks one of 18 sample queries. Each query has a preset complexity score (0 to 10) and a token count. The routing rule sends it to a tier, and the page adds up the cost and compares it with sending everything to the largest model.
 
-## What It Does
-
-Most teams default to GPT-4o for every query. That's expensive. This engine analyzes each query's complexity score (0–10) and routes it to the cheapest model that can handle it at acceptable quality.
-
-| Complexity | Model | Cost/1K tokens |
+| Complexity | Tier | Example price per 1K tokens |
 |---|---|---|
-| 0–3 (Simple) | GPT-4o Mini | $0.00015 |
-| 4–6 (Moderate) | Claude Haiku | $0.00025 |
-| 7–10 (Complex) | GPT-4o Full | $0.005 |
+| 0-3 | GPT-4o Mini | $0.00015 |
+| 4-6 | Claude Haiku | $0.00025 |
+| 7-10 | GPT-4o Full | $0.005 |
 
----
+On those 18 sample queries, routing this way costs about 38% less than sending every query to the largest tier. That figure comes from the sample list and the example prices above, not from real traffic.
 
-## Features
+## Honest limits
+- **No model is called.** Nothing is routed to a real API.
+- **There is no complexity scorer.** Each sample query's score is written into the list. Only the routing rule (the table above) is real logic.
+- **Quality and latency numbers are random.** The faithfulness, relevance, coherence, groundedness and latency figures are generated as random values around a fixed base per tier. They do not measure any model.
+- **Prices are example figures** and may not match any provider's current price list.
+- **The savings figure depends entirely on the sample mix.** A different mix of queries gives a different number.
+- **No tests or CI**, because the only logic is a three-way threshold in one HTML page.
 
-- **Live routing feed** — real-time query routing decisions with model selection, token count, and cost per query
-- **Eval scoring** — Faithfulness, Relevance, Coherence, Groundedness tracked across all routed queries
-- **Cost savings tracker** — cumulative savings vs always using GPT-4o Full
-- **Routing policy panel** — visual breakdown of complexity thresholds and model assignments
-- **KPI dashboard** — total queries, total saved, avg quality score, routing distribution
-
----
-
-## Architecture
-
-```
-Incoming Query
-      │
-      ▼
-Complexity Scorer (0–10)
-      │
-      ├── Score 0–3 ──► GPT-4o Mini   (fast, cheap)
-      ├── Score 4–6 ──► Claude Haiku  (balanced)
-      └── Score 7–10 ──► GPT-4o Full  (deep reasoning)
-                │
-                ▼
-         Eval Pipeline
-    (Faithfulness · Relevance
-     Coherence · Groundedness)
-                │
-                ▼
-         Cost Ledger + Dashboard
-```
-
----
-
-## Built With
-
-- Pure HTML/CSS/JavaScript — zero frameworks, zero backends
-- Runs entirely in the browser
-- Deterministic complexity scoring engine
-- Live streaming simulation at 2.5–4.5s intervals
-
----
-
-## Use Cases
-
-- Enterprise AI cost governance
-- Multi-tenant LLM platforms with per-query billing
-- Agentic pipelines with mixed-complexity subtasks
-- LLM eval infrastructure for quality assurance
-
----
+## Planned (not built)
+- A real complexity scorer, tested against labelled queries.
+- Real eval scores from a judge model or reference answers.
+- A cost ledger fed by actual token counts from API responses.
 
 ## Author
-
-**Ramon Cortez** · AI Systems Architect  
-[LinkedIn](https://linkedin.com/in/ramon-cortez-a227a2112)
+Ramon Cortez, AI Systems Architect. [LinkedIn](https://linkedin.com/in/ramon-cortez-a227a2112)

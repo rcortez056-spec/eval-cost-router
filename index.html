@@ -541,7 +541,7 @@
     Eval & Cost-Routing Engine
   </div>
   <div class="header-badges">
-    <span class="badge badge-live">LIVE</span>
+    <span class="badge badge-live">SIMULATED</span>
     <span class="badge badge-version">v1.0</span>
   </div>
 </header>
@@ -550,7 +550,8 @@
 
   <div class="page-title">
     <h1>LLM Cost-Routing Dashboard</h1>
-    <p>Dynamically routes queries to the optimal model based on complexity scoring — maximizing quality while minimizing spend.</p>
+    <p>Routes queries to a model tier by complexity score, with a running cost comparison against always using the largest model.</p>
+    <p style="margin-top:8px;font-size:12px;color:#d98a00;">SIMULATION: the queries come from a fixed list of 18 samples and each has a preset complexity score. Quality and latency numbers are random values around a fixed base, not measured from any model. Prices are example figures.</p>
   </div>
 
   <!-- KPI ROW -->
@@ -566,7 +567,7 @@
       <div class="kpi-sub"><span class="kpi-delta up" id="kpi-pct">↑ 0%</span> vs always GPT-4o</div>
     </div>
     <div class="kpi-card yellow">
-      <div class="kpi-label">Avg Quality Score</div>
+      <div class="kpi-label">Avg Quality Score (simulated)</div>
       <div class="kpi-value counting" id="kpi-quality">—</div>
       <div class="kpi-sub">across all evals</div>
     </div>
@@ -585,9 +586,9 @@
       <div class="panel-header">
         <div class="panel-title">
           <div class="panel-icon icon-blue">⚡</div>
-          Live Routing Feed
+          Routing Feed
         </div>
-        <span class="badge badge-live">STREAMING</span>
+        <span class="badge badge-live">SIMULATED STREAM</span>
       </div>
       <div class="feed-body" id="feed"></div>
     </div>
@@ -669,7 +670,7 @@
       <div class="panel-header">
         <div class="panel-title">
           <div class="panel-icon icon-blue">✦</div>
-          Eval Score Breakdown
+          Eval Score Breakdown (simulated values)
         </div>
       </div>
       <div class="eval-body">
