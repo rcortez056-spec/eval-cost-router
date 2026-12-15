@@ -1,0 +1,98 @@
+[
+ {
+  "text": "What is the capital of France?",
+  "tier": "mini"
+ },
+ {
+  "text": "Convert 5 miles to kilometers",
+  "tier": "mini"
+ },
+ {
+  "text": "Define idempotency",
+  "tier": "mini"
+ },
+ {
+  "text": "Translate 'good morning' to Spanish",
+  "tier": "mini"
+ },
+ {
+  "text": "List the days of the week",
+  "tier": "mini"
+ },
+ {
+  "text": "Who wrote Hamlet?",
+  "tier": "mini"
+ },
+ {
+  "text": "Is Python case sensitive?",
+  "tier": "mini"
+ },
+ {
+  "text": "How many ounces are in a pound?",
+  "tier": "mini"
+ },
+ {
+  "text": "Write a polite email asking a client to reschedule our Thursday meeting to next week because of a conflict.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Rewrite this sentence to sound more formal: hey can u send me the report asap",
+  "tier": "haiku"
+ },
+ {
+  "text": "Extract the invoice number, date and total from the following text: Invoice #4821 dated March 3 total due $1,250.00 for consulting services rendered in February.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Write a SQL query that returns the ten most recent orders for each customer from the orders table.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Give me three subject lines for a newsletter about AI agent monitoring.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Classify this support ticket as billing, technical, or account: I was charged twice for my subscription this month.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Write a Python function that checks whether a string is a palindrome.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Summarize this in two sentences: The team shipped the new dashboard on Tuesday, fixed two login bugs on Wednesday, and spent Thursday reviewing customer feedback before planning next sprint.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Compare event sourcing and CRUD for an order management system, explain the trade-offs, and recommend which one a five-person team should use.",
+  "tier": "full"
+ },
+ {
+  "text": "Why does my async Python service deadlock under load? Explain the likely causes and how you would debug each one step by step.",
+  "tier": "full"
+ },
+ {
+  "text": "Design a multi-tenant architecture for an AI agent platform. Explain how you would isolate data, handle noisy neighbors, and what the failure modes are.",
+  "tier": "full"
+ },
+ {
+  "text": "Derive the closed form for the sum of the first n squares and prove it by induction.",
+  "tier": "full"
+ },
+ {
+  "text": "Analyze the root cause of this outage: the queue backed up, retries amplified traffic, then the database ran out of connections. Critique our incident response and propose changes.",
+  "tier": "full"
+ },
+ {
+  "text": "Evaluate three pricing strategies for a B2B automation consultancy: hourly, fixed-scope, and retainer. Which should I use and why? What are the risks of each?",
+  "tier": "full"
+ },
+ {
+  "text": "Refactor this function to be thread safe and explain your reasoning step by step: def update(counter): counter.value += 1",
+  "tier": "full"
+ },
+ {
+  "text": "Optimize the following SQL query and explain why it is slow: SELECT * FROM orders o JOIN customers c ON o.cid = c.id WHERE c.region = 'west' ORDER BY o.created DESC",
+  "tier": "full"
+ }
+]
