@@ -1,0 +1,6 @@
+What is the capital of France?
+Convert 5 miles to kilometers
+Write a polite email asking a client to reschedule Thursday's meeting.
+Classify this ticket as billing or technical: I was charged twice this month.
+Compare Kafka and RabbitMQ, explain the trade-offs, and recommend one for a small team.
+Why is my query slow only on Mondays? Explain how you would debug it step by step.

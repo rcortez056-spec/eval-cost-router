@@ -1,0 +1,98 @@
+[
+ {
+  "text": "What time zone is Tokyo in?",
+  "tier": "mini"
+ },
+ {
+  "text": "Spell 'necessary'",
+  "tier": "mini"
+ },
+ {
+  "text": "Is Paris in France?",
+  "tier": "mini"
+ },
+ {
+  "text": "When was the Eiffel Tower built?",
+  "tier": "mini"
+ },
+ {
+  "text": "List three primary colors",
+  "tier": "mini"
+ },
+ {
+  "text": "How many days are in a leap year?",
+  "tier": "mini"
+ },
+ {
+  "text": "Define latency",
+  "tier": "mini"
+ },
+ {
+  "text": "Where is Mount Everest?",
+  "tier": "mini"
+ },
+ {
+  "text": "Draft a short thank-you note to a customer who just renewed their annual plan.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Summarize the main point of this paragraph in one sentence: Our team moved from weekly to daily deploys last quarter, which cut the average time to fix a bug from four days to one.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Rewrite this headline to be shorter: Local small business owners react to the new city parking rules announced this week",
+  "tier": "haiku"
+ },
+ {
+  "text": "Extract all email addresses from this text: contact sales@acme.io or support@acme.io for help, and billing@acme.io for invoices.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Write a JavaScript function that removes duplicates from an array.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Classify the sentiment of this review as positive, negative or neutral: The setup was slow but support fixed it quickly and it works great now.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Give me five name ideas for a dog grooming business in San Diego.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Outline a five-slide presentation about onboarding new clients.",
+  "tier": "haiku"
+ },
+ {
+  "text": "Compare Kafka and RabbitMQ for an event-driven pipeline, explain the trade-offs, and recommend one for a team that has no ops engineer.",
+  "tier": "full"
+ },
+ {
+  "text": "Why is my Postgres query slow only on Mondays? Explain the likely causes and how you would debug each one step by step.",
+  "tier": "full"
+ },
+ {
+  "text": "Design a retry and backoff strategy for calling a rate-limited API from many workers. Explain how you would avoid thundering herd and what the failure modes are.",
+  "tier": "full"
+ },
+ {
+  "text": "Prove that the square root of 2 is irrational, then explain why the same argument fails for the square root of 4.",
+  "tier": "full"
+ },
+ {
+  "text": "Analyze the implications of switching our whole stack from REST to GraphQL. What are the risks, and what would you recommend we do first?",
+  "tier": "full"
+ },
+ {
+  "text": "Critique this plan and justify your changes: we will launch in three markets at once with one engineer, no monitoring, and a fixed price contract.",
+  "tier": "full"
+ },
+ {
+  "text": "Evaluate whether we should build or buy an evaluation harness for our agents. Compare the cost, the maintenance burden and the lock-in, and recommend one.",
+  "tier": "full"
+ },
+ {
+  "text": "Debug this and explain the root cause: def total(items): s = 0 for i in items: s += i.price * i.qty return s  # raises TypeError sometimes",
+  "tier": "full"
+ }
+]
